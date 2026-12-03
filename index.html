@@ -377,7 +377,7 @@ function pintarAreas(){
   const s = $("area"), actual = s.value;
   s.innerHTML = "";
   const o0 = document.createElement("option"); o0.value = ""; o0.textContent = "Seleccione…"; s.appendChild(o0);
-  AREAS.forEach(a => { const o = document.createElement("option"); o.value = a; o.textContent = a; s.appendChild(o); });
+  AREAS.forEach(a => { const o = document.createElement("option"); o.value = a; o.textContent = a.toLocaleUpperCase("es-CO"); s.appendChild(o); });
   if(actual && AREAS.includes(actual)) s.value = actual;
   else if(actual){ s.value = ""; alCambiarArea(); }   // el área elegida ya no existe
 }
