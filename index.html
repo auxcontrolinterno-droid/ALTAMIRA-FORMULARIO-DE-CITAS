@@ -303,17 +303,40 @@ async function buscarPersona(d){
   render();
 }
 
-const SECCIONES_VICE = ["Nido","Preprimaria","Primaria","Bachillerato"];
-const PSICOLOGAS = {
+let SECCIONES_VICE = ["Nido","Preprimaria","Primaria","Bachillerato"];
+let PSICOLOGAS = {
   "Preprimaria": ["María Nelly Urbina","Vanessa Chain","Silvia De Moya Duran"],
   "Primaria": ["Natalia Noguera","Ángela Torres"],
   "Bachillerato": ["Alejandra Gómez Franco","Hugo Santander"]
 };
 
+const SECC_DEF = { vice: SECCIONES_VICE.slice(), psico: JSON.parse(JSON.stringify(PSICOLOGAS)) };  // valores por defecto; el supervisor los edita desde el panel
 function llenarSelect(id, lista, rotulo){
   const s = $(id);
-  s.innerHTML = '<option value="">' + rotulo + '</option>' +
-    lista.map(x => '<option value="' + x + '">' + x + '</option>').join("");
+  s.innerHTML = "";
+  [rotulo].concat(lista).forEach((x, k) => { const o = document.createElement("option"); o.value = k ? x : ""; o.textContent = x; s.appendChild(o); });
+}
+function refrescarSecciones(){
+  const a = $("area").value;
+  if(a !== "Vicerrectorías" && a !== "Psicologías") return;
+  const s = $("seccion").value, p = $("profesional").value;
+  alCambiarArea();
+  if(s && [...$("seccion").options].some(o => o.value === s)){
+    $("seccion").value = s; alCambiarSeccion();
+    if(p && [...$("profesional").options].some(o => o.value === p)) $("profesional").value = p;
+  }
+}
+function cargarSecciones(d){
+  const v = (Array.isArray(d.vice) ? d.vice : []).filter(x => typeof x === "string" && x.trim());
+  const p = {};
+  (Array.isArray(d.psico) ? d.psico : []).forEach(x => {
+    if(!x || typeof x.s !== "string" || !x.s.trim() || !Array.isArray(x.p)) return;
+    const n = x.p.filter(y => typeof y === "string" && y.trim());
+    if(n.length) p[x.s] = n;
+  });
+  SECCIONES_VICE = v.length ? v : SECC_DEF.vice.slice();
+  PSICOLOGAS = Object.keys(p).length ? p : JSON.parse(JSON.stringify(SECC_DEF.psico));
+  refrescarSecciones();
 }
 
 function alCambiarArea(){
@@ -360,9 +383,10 @@ function pintarAreas(){
 }
 pintarAreas();
 db.collection("configCitas").doc("areas").onSnapshot(snap => {
-  const l = snap.exists ? snap.data().areas : null;
+  const d = snap.exists ? snap.data() : {}, l = d.areas;
   AREAS = Array.isArray(l) && l.length ? l : AREAS_DEF.slice();
   pintarAreas();
+  cargarSecciones(d);
 }, e => console.error("No se pudieron leer las áreas:", e));
 
 function llenarCampos(p){ CAMPOS.forEach(c => { $(c).value = p[c] || ""; }); }
